@@ -34,7 +34,7 @@ export default class Player extends THREE.Group {
 
         WorldManager.instance.gui.add(this.parameters, 'walkingSpeed', 0, 30, 0.1);
         WorldManager.instance.gui.add(this.parameters, 'runningSpeed', 0, 30, 0.1);
-        WorldManager.instance.gui.add(this.parameters, 'playerRotationSmoothing', 0, 30, 0.1);
+        //WorldManager.instance.gui.add(this.parameters, 'playerRotationSmoothing', 0, 30, 0.1);
     }
 
     private onKeyDown = (e: KeyboardEvent) => {
