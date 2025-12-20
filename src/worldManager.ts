@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import GUI from 'lil-gui';
 
 export default class WorldManager {
     public static readonly instance = new WorldManager();
@@ -8,13 +9,19 @@ export default class WorldManager {
     public readonly scene: THREE.Scene;
     public readonly renderer: THREE.WebGLRenderer;
     public readonly camera: THREE.PerspectiveCamera;
-    private readonly controls: OrbitControls;
+    public readonly controls: OrbitControls;
+    public readonly gui:  GUI;
 
     private readonly clock: THREE.Clock;
     private readonly animationsCallback: ((delta: number) => void)[];
 
     protected constructor() {
         this.scene = new THREE.Scene();
+        this.gui = new GUI();
+        //this.gui.hide();
+        this.clock = new THREE.Clock();
+        this.clock.getDelta();
+        this.animationsCallback = []
 
         this.canvas = document.querySelector('canvas.webgl')!!;
         this.renderer = new THREE.WebGLRenderer({canvas: this.canvas});
@@ -28,14 +35,15 @@ export default class WorldManager {
         this.camera.position.set(0, 1, 1);
         this.scene.add(this.camera);
 
+        // TODO refactor to make camera moveable and restrain rotation
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enablePan = false; // Movement will be triggered on keyboard events
+        this.controls.enableZoom = false;
+        this.addAnimationCallback((delta) => this.controls.update(delta));
 
+        // TODO replace by directional light
         const light = new THREE.AmbientLight(0xffffff, 1);
         this.scene.add(light);
-
-        this.clock = new THREE.Clock();
-        this.clock.getDelta();
-        this.animationsCallback = []
 
         this.renderer.setAnimationLoop(this.animationLoop);
         this.update();
