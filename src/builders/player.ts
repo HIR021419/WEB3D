@@ -1,0 +1,80 @@
+import * as THREE from "three";
+import WorldManager from "@/worldManager.ts";
+import Fox from "@/builders/fox.ts";
+import ThirdPersonCamera from "@/camera/thirdPersonCamera.ts";
+import Vector3 from "@/utils/Vector3.ts";
+
+export default class Player extends THREE.Group {
+    private readonly tpsCamera: ThirdPersonCamera;
+    private readonly model: Fox;
+
+    private readonly direction = Vector3.Zero;
+    private keys: Record<string, boolean> = {};
+
+    private readonly parameters = {
+        walkingSpeed: 4,
+        runningSpeed: 8,
+        playerRotationSmoothing: 10
+    }
+
+    public constructor() {
+        super();
+
+        this.model = new Fox(Vector3.Zero);
+        this.add(this.model);
+
+        this.tpsCamera = new ThirdPersonCamera();
+        this.add(this.tpsCamera);
+
+        window.addEventListener("keydown", this.onKeyDown);
+        window.addEventListener("keyup", this.onKeyUp);
+
+        WorldManager.instance.scene.add(this);
+        WorldManager.instance.addAnimationCallback(this.movement);
+
+        WorldManager.instance.gui.add(this.parameters, 'walkingSpeed', 0, 30, 0.1);
+        WorldManager.instance.gui.add(this.parameters, 'runningSpeed', 0, 30, 0.1);
+        WorldManager.instance.gui.add(this.parameters, 'playerRotationSmoothing', 0, 30, 0.1);
+    }
+
+    private onKeyDown = (e: KeyboardEvent) => {
+        this.keys[e.code] = true;
+    };
+
+    private onKeyUp = (e: KeyboardEvent) => {
+        this.keys[e.code] = false;
+    };
+
+    private movement = (delta: number) => {
+        const oldDirLength = this.direction.length();
+        this.direction.set(0, 0, 0);
+
+        if (this.keys["KeyW"]) this.direction.add(Vector3.Front);
+        if (this.keys["KeyS"]) this.direction.add(Vector3.Back);
+        if (this.keys["KeyA"]) this.direction.add(Vector3.Left);
+        if (this.keys["KeyD"]) this.direction.add(Vector3.Right);
+
+        if (this.direction.length() === 0 && oldDirLength === 0) return;
+        if (this.direction.length() === 0) {
+            this.model.setAnimState("idle");
+            return;
+        }
+
+        this.direction.normalize();
+
+        const yaw = this.tpsCamera.yaw;
+        this.direction.applyAxisAngle(Vector3.Up, yaw);
+
+        const sprinting = this.keys["ShiftLeft"];
+        const speed = sprinting ? this.parameters.runningSpeed : this.parameters.walkingSpeed;
+        this.position.addScaledVector(this.direction, speed * delta);
+
+        const targetAngle = Math.atan2(this.direction.x, this.direction.z);
+        const targetQuat = new THREE.Quaternion().setFromAxisAngle(Vector3.Up, targetAngle);
+
+        this.model.quaternion.slerp( targetQuat, 1 - Math.exp(-this.parameters.playerRotationSmoothing * delta));
+
+        if (sprinting) this.model.setAnimState("running");
+        else this.model.setAnimState("walking");
+    };
+}

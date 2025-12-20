@@ -4,24 +4,25 @@ import RoofBird from "@/builders/roofBird.ts";
 import type {Interactable} from "@/builders/interactable.ts";
 import WorldManager from "@/worldManager.ts";
 import ModelLoaderCustom from "@/utils/modelLoaderCustom.ts";
+import Vector3 from "@/utils/Vector3.ts";
 
 export default class House extends THREE.Group implements Interactable{
     private readonly owner: string;
-    private readonly parameter = {
-        // TODO add parameter for gui
+    private readonly parameters = {
         birdRotationSpeed: 2.0,
-        houseScaleMultiplier: 1.0,
+        houseBaseScaleMultiplier: 1.0,
+        birdBaseScaleMultiplier: 0.01,
         roofColor: 0xc04657,
         wallsColor: 0xffffff,
     }
 
     public constructor(
-        position: THREE.Vector3,
+        position: Vector3,
         owner: string,
         bird = RoofBird.NONE,
         gui = false,
-        size?: THREE.Vector3,
-        rotation?: THREE.Vector3
+        scale?: Vector3,
+        rotation?: Vector3
     ) {
         super();
         this.owner = owner;
@@ -32,15 +33,16 @@ export default class House extends THREE.Group implements Interactable{
         void this.addBird(bird, gui);
 
         this.position.copy(position);
-        if (size) this.scale.copy(size.multiplyScalar(this.parameter.houseScaleMultiplier));
+        if (scale) this.scale.copy(scale);
+        this.scale.multiplyScalar(this.parameters.houseBaseScaleMultiplier);
         if (rotation) this.rotation.setFromVector3(rotation);
 
         WorldManager.instance.scene.add(this);
 
         if (gui) {
-            WorldManager.instance.gui.add(this.parameter, 'houseScaleMultiplier').onChange(() => {
-                const baseScale = new THREE.Vector3(1,1,1);
-                this.scale.copy(baseScale.multiplyScalar(this.parameter.houseScaleMultiplier));
+            WorldManager.instance.gui.add(this.parameters, 'houseBaseScaleMultiplier').onChange(() => {
+                const baseScale = scale ?? Vector3.Zero;
+                this.scale.copy(baseScale.multiplyScalar(this.parameters.houseBaseScaleMultiplier));
             })
         }
     }
@@ -55,7 +57,7 @@ export default class House extends THREE.Group implements Interactable{
         ]);
 
         const material = new THREE.MeshStandardMaterial({
-            color: this.parameter.wallsColor,
+            color: this.parameters.wallsColor,
             aoMap,
             map,
             normalMap,
@@ -66,8 +68,8 @@ export default class House extends THREE.Group implements Interactable{
         this.add(new THREE.Mesh(geometry, material));
 
         if (gui) {
-            WorldManager.instance.gui.addColor(this.parameter, 'wallsColor').onChange(() => {
-                material.color.set(this.parameter.wallsColor);
+            WorldManager.instance.gui.addColor(this.parameters, 'wallsColor').onChange(() => {
+                material.color.set(this.parameters.wallsColor);
             })
         }
     }
@@ -104,7 +106,7 @@ export default class House extends THREE.Group implements Interactable{
 
     private async buildRoof(gui: boolean) {
         const material = new THREE.MeshToonMaterial({
-            color: this.parameter.roofColor,
+            color: this.parameters.roofColor,
         });
         const geometry = new THREE.ConeGeometry(1.7,0.5);
         const roof = new THREE.Mesh(geometry, material)
@@ -114,8 +116,8 @@ export default class House extends THREE.Group implements Interactable{
         this.add(roof);
 
         if (gui) {
-            WorldManager.instance.gui.addColor(this.parameter, 'roofColor').onChange(() => {
-                material.color.set(this.parameter.roofColor);
+            WorldManager.instance.gui.addColor(this.parameters, 'roofColor').onChange(() => {
+                material.color.set(this.parameters.roofColor);
             })
         }
     }
@@ -124,8 +126,8 @@ export default class House extends THREE.Group implements Interactable{
         if (bird === RoofBird.NONE) return;
 
         const path = "/static/models/" + (bird === RoofBird.PARROT ? "Parrot.glb" : "Flamingo.glb");
-        const { gltf, animMixer } = await ModelLoaderCustom.load(path);
-        gltf.scene.scale.set(0.01,0.01,0.01);
+        const { gltf, anim } = await ModelLoaderCustom.load(path);
+        gltf.scene.scale.multiplyScalar(this.parameters.birdBaseScaleMultiplier);
         gltf.scene.rotation.y = Math.PI / 2;
 
         gltf.scene.position.set(0,2, 2);
@@ -134,15 +136,15 @@ export default class House extends THREE.Group implements Interactable{
         flyingParrot.add(gltf.scene);
         this.add(flyingParrot);
 
-        animMixer.clipAction(gltf.animations[0])?.play();
+        anim.clipAction(gltf.animations[0])?.play();
 
         WorldManager.instance.addAnimationCallback((delta) => {
             const currentYRotation = flyingParrot.rotation.y;
-            flyingParrot.rotation.y = (currentYRotation + delta * this.parameter.birdRotationSpeed) % (Math.PI * 2);
+            flyingParrot.rotation.y = (currentYRotation + delta * this.parameters.birdRotationSpeed) % (Math.PI * 2);
         })
 
         if (gui) {
-            WorldManager.instance.gui.add(this.parameter, 'birdRotationSpeed', 0, 30, 1);
+            WorldManager.instance.gui.add(this.parameters, 'birdRotationSpeed', 0, 30, 1);
         }
     }
 

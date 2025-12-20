@@ -5,15 +5,17 @@ import WorldManager from "@/worldManager.ts";
 export default class ModelLoaderCustom {
     private static readonly gltfLoader = new GLTFLoader();
 
-    public static async load(path: string): Promise<{gltf: GLTF, animMixer: THREE.AnimationMixer}> {
+    public static async load(path: string): Promise<{gltf: GLTF, anim: THREE.AnimationMixer}> {
         return new Promise((resolve, reject) => {
             this.gltfLoader.loadAsync(path).then((gltf) => {
-                const animMixer = new THREE.AnimationMixer(gltf.scene);
+                const anim = new THREE.AnimationMixer(gltf.scene);
                 WorldManager.instance.addAnimationCallback((delta) => {
-                    animMixer.update(delta);
+                    anim.update(delta);
                 });
+
                 console.info(`Loaded model ${path}`);
-                resolve({gltf, animMixer});
+
+                resolve({gltf, anim});
             }).catch((error) => {
                 reject(error);
             });
