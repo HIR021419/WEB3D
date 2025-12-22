@@ -43,7 +43,7 @@ export default class ThirdPersonCamera extends THREE.Group {
             WorldManager.gui.add(this.parameters, 'cameraSensitivity', 0, 0.05, 0.001);
             //WorldManager.gui.add(this.parameters, 'cameraSmoothing', 0, 30, 0.1);
             WorldManager.gui.add(this.parameters, 'cameraRadius').onChange(() => {
-                this.camera.position.z = this.parameters.cameraRadius;
+                this.camera.position.z = Math.abs(this.parameters.cameraRadius);
             });
         }
     }

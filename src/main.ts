@@ -1,5 +1,4 @@
-import '@/style.css'
-import "@/worldManager.ts";
+import '@/style.css';
 import "@/utils/ClickHandler.ts";
 import '@/utils/canvasFullscreenResize.ts'
 import { House, RoofBird } from "@/builders/house.ts";
@@ -7,6 +6,7 @@ import Player from "@/builders/player.ts";
 import Ground from "@/builders/ground.ts";
 import Vector3 from "@/utils/Vector3.ts";
 import Duck from "@/builders/duck.ts";
+import Streetlamp from "@/builders/streetlamp.ts";
 
 new Player(true);
 
@@ -19,3 +19,12 @@ new House(new Vector3(-8,0,8), "pierre.maunier", RoofBird.FLAMINGO, false, new V
 new Duck(new Vector3(-1,0,-60));
 new Duck(new Vector3(0,0,-60));
 new Duck(new Vector3(1,0,-60));
+
+new Streetlamp(new Vector3(-13,0,-4.8), 1, Vector3.Zero, true);
+new Streetlamp(new Vector3(-13,0,4.8), 1, Vector3.Zero, false);
+new Streetlamp(new Vector3(13,0,-4.8), 1, Vector3.Zero, false);
+new Streetlamp(new Vector3(13,0,4.8), 1, Vector3.Zero, false);
+new Streetlamp(new Vector3(-4.8,0,-13), 1, Vector3.Zero, false);
+new Streetlamp(new Vector3(4.8,0,-13), 1, Vector3.Zero, false);
+new Streetlamp(new Vector3(-4.8,0,13), 1, Vector3.Zero, false);
+new Streetlamp(new Vector3(4.8,0,13), 1, Vector3.Zero, false);

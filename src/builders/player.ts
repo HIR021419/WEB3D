@@ -14,7 +14,8 @@ export default class Player extends THREE.Group {
     private readonly parameters = {
         walkingSpeed: 4,
         runningSpeed: 8,
-        playerRotationSmoothing: 10
+        playerRotationSmoothing: 10,
+        logPosition: () => console.log(this.position),
     }
 
     public constructor(gui = false) {
@@ -36,6 +37,7 @@ export default class Player extends THREE.Group {
             WorldManager.gui.add(this.parameters, 'walkingSpeed', 0, 30, 0.1);
             WorldManager.gui.add(this.parameters, 'runningSpeed', 0, 30, 0.1);
             //WorldManager.gui.add(this.parameters, 'playerRotationSmoothing', 0, 30, 0.1);
+            WorldManager.gui.add(this.parameters, 'logPosition');
         }
     }
 
