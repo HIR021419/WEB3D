@@ -1,18 +1,12 @@
 import type {Interactable} from "@/builders/interactable.ts";
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from "three";
 import ModelLoaderCustom from "@/utils/modelLoaderCustom.ts";
 import WorldManager from "@/worldManager.ts";
 import Vector3 from "@/utils/Vector3.ts";
 
 export default class Fox extends THREE.Group implements Interactable {
-    private _gltf?: GLTF;
-    private _anim?: THREE.AnimationMixer;
-    private walkAnimation?: THREE.AnimationAction;
-    private runAnimation?: THREE.AnimationAction;
-    private surveyAnimation?: THREE.AnimationAction;
-    // TODO make a clean enum
-    private animState: "running" | "walking" | "survey" | "idle" = "idle";
+    private animationsMap: Map<AnimState, THREE.AnimationAction> = new Map();
+    private animState: AnimState = AnimState.IDLE;
     private currentAnimation?: THREE.AnimationAction;
 
     private parameters = {
@@ -23,7 +17,7 @@ export default class Fox extends THREE.Group implements Interactable {
 
     public constructor(
         position: Vector3,
-        scale?: Vector3,
+        scale?: number,
         rotation?: Vector3
     ) {
         super();
@@ -31,48 +25,33 @@ export default class Fox extends THREE.Group implements Interactable {
         void this.loadGLTF();
 
         this.position.copy(position);
-        if (scale) this.scale.copy(scale);
-        this.scale.multiplyScalar(this.parameters.modelBaseScaleMultiplier);
+        this.scale.setScalar(scale ?? this.parameters.modelBaseScaleMultiplier);
         rotation = rotation ?? Vector3.Zero;
         rotation.y += this.parameters.modelBaseYRotation;
         this.rotation.setFromVector3(rotation);
 
-        WorldManager.instance.scene.add(this);
+        WorldManager.addObjectToScene(this);
     }
 
     private async loadGLTF() {
-        const { gltf, anim } = await ModelLoaderCustom.load("/static/models/Fox/glTF/Fox.gltf");
-        this._gltf = gltf;
-        this._anim = anim;
-        this.add(gltf.scene);
+        try {
+            const {gltf, anim} = await ModelLoaderCustom.load("/static/models/Fox/glTF/Fox.gltf");
+            this.add(gltf.scene);
 
-        this.surveyAnimation = anim.clipAction(gltf.animations[0]);
-        this.walkAnimation = anim.clipAction(gltf.animations[1]);
-        this.runAnimation = anim.clipAction(gltf.animations[2]);
+            this.animationsMap.set(AnimState.SURVEY, anim.clipAction(gltf.animations[0]));
+            this.animationsMap.set(AnimState.WALKING, anim.clipAction(gltf.animations[1]));
+            this.animationsMap.set(AnimState.RUNNING, anim.clipAction(gltf.animations[2]));
+        } catch (err: any) {
+            console.error("Couldn't load fox model", err);
+        }
     }
 
-    public setAnimState(state: "running" | "walking" | "survey" | "idle") {
+    public setAnimState(state: AnimState) {
         if (state === this.animState) return;
-        if (state === "survey" && this.animState !== "idle") return;
 
         const duration = this.parameters.fadeAnimationDuration;
 
-        let next: THREE.AnimationAction | undefined;
-
-        switch (state) {
-            case "survey":
-                next = this.surveyAnimation;
-                break;
-            case "running":
-                next = this.runAnimation;
-                break;
-            case "walking":
-                next = this.walkAnimation;
-                break;
-            case "idle":
-                next = undefined;
-                break;
-        }
+        const next = this.animationsMap.get(state);
 
         if (this.currentAnimation) this.currentAnimation.fadeOut(duration);
         this.animState = state;
@@ -81,18 +60,20 @@ export default class Fox extends THREE.Group implements Interactable {
         if (!next) return;
 
         next.reset().fadeIn(duration).play();
-
     }
 
     public interact() {
-        this.setAnimState("survey");
-    }
-
-    public get gltf() {
-        return this._gltf;
-    }
-
-    public get anim() {
-        return this._anim;
+        if (this.animState === AnimState.SURVEY) this.setAnimState(AnimState.IDLE);
+        else if (this.animState === AnimState.IDLE) this.setAnimState(AnimState.SURVEY);
+        // we can't interact while the model is moving on purpose
     }
 }
+
+export const AnimState = {
+    RUNNING: "running",
+    WALKING: "walking",
+    SURVEY: "survey",
+    IDLE: "idle",
+}
+
+export type AnimState = (typeof AnimState)[keyof typeof AnimState];

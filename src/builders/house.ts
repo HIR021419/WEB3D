@@ -1,16 +1,15 @@
 import * as THREE from "three";
 import TextureLoaderCustom from "@/utils/textureLoaderCustom.ts";
-import RoofBird from "@/builders/roofBird.ts";
 import type {Interactable} from "@/builders/interactable.ts";
 import WorldManager from "@/worldManager.ts";
 import ModelLoaderCustom from "@/utils/modelLoaderCustom.ts";
 import Vector3 from "@/utils/Vector3.ts";
 
-export default class House extends THREE.Group implements Interactable{
+export class House extends THREE.Group implements Interactable{
     private readonly owner: string;
     private readonly parameters = {
         birdRotationSpeed: 2.0,
-        houseBaseScaleMultiplier: 1.0,
+        houseBaseScaleMultiplier: 3.0,
         birdBaseScaleMultiplier: 0.01,
         roofColor: 0xc04657,
         wallsColor: 0xffffff,
@@ -21,8 +20,8 @@ export default class House extends THREE.Group implements Interactable{
         owner: string,
         bird = RoofBird.NONE,
         gui = false,
-        scale?: Vector3,
-        rotation?: Vector3
+        rotation?: Vector3,
+        scale?: number,
     ) {
         super();
         this.owner = owner;
@@ -32,76 +31,84 @@ export default class House extends THREE.Group implements Interactable{
         void this.buildRoof(gui);
         void this.addBird(bird, gui);
 
-        this.position.copy(position);
-        if (scale) this.scale.copy(scale);
-        this.scale.multiplyScalar(this.parameters.houseBaseScaleMultiplier);
+        // add y offset to simplify placement on ground
+        this.position.copy(position.addScaledVector(Vector3.Up, 2));
+        this.scale.setScalar(scale ?? this.parameters.houseBaseScaleMultiplier);
         if (rotation) this.rotation.setFromVector3(rotation);
 
-        WorldManager.instance.scene.add(this);
+        WorldManager.addObjectToScene(this);
 
         if (gui) {
-            WorldManager.instance.gui.add(this.parameters, 'houseBaseScaleMultiplier').onChange(() => {
-                const baseScale = scale ?? Vector3.Zero;
-                this.scale.copy(baseScale.multiplyScalar(this.parameters.houseBaseScaleMultiplier));
-            })
+            // TODO add offset to all elements instead of moving group to scale cleaner
+            WorldManager.gui.add(this.parameters, 'houseBaseScaleMultiplier').onChange(() => {
+                this.scale.setScalar(this.parameters.houseBaseScaleMultiplier);
+            });
         }
     }
 
     private async buildWalls(gui: boolean) {
         const basePath = "/static/textures/house/";
-        const [ aoMap, map, normalMap, roughnessMap,] = await Promise.all([
-            TextureLoaderCustom.load(basePath + 'ambientOcclusion.jpg'),
-            TextureLoaderCustom.load(basePath + 'color.jpg'),
-            TextureLoaderCustom.load(basePath + 'normal.jpg'),
-            TextureLoaderCustom.load(basePath + 'roughness.jpg'),
-        ]);
+        try {
+            const [ aoMap, map, normalMap, roughnessMap,] = await Promise.all([
+                TextureLoaderCustom.load(basePath + 'ambientOcclusion.jpg'),
+                TextureLoaderCustom.load(basePath + 'color.jpg'),
+                TextureLoaderCustom.load(basePath + 'normal.jpg'),
+                TextureLoaderCustom.load(basePath + 'roughness.jpg'),
+            ]);
 
-        const material = new THREE.MeshStandardMaterial({
-            color: this.parameters.wallsColor,
-            aoMap,
-            map,
-            normalMap,
-            roughnessMap
-        });
-        const geometry = new THREE.BoxGeometry(2,1.5,2);
+            const material = new THREE.MeshStandardMaterial({
+                color: this.parameters.wallsColor,
+                aoMap,
+                map,
+                normalMap,
+                roughnessMap
+            });
+            const geometry = new THREE.BoxGeometry(2,1.5,2);
 
-        this.add(new THREE.Mesh(geometry, material));
+            this.add(new THREE.Mesh(geometry, material));
 
-        if (gui) {
-            WorldManager.instance.gui.addColor(this.parameters, 'wallsColor').onChange(() => {
-                material.color.set(this.parameters.wallsColor);
-            })
+            if (gui) {
+                WorldManager.gui.addColor(this.parameters, 'wallsColor').onChange(() => {
+                    material.color.set(this.parameters.wallsColor);
+                })
+            }
+        } catch (err: any) {
+            console.error("Couldn't load wall texture", err);
         }
     }
 
     private async buildDoor() {
         const basePath = "/static/textures/door/";
-        const [alphaMap, aoMap, map, bumpMap, normalMap, roughnessMap, metalnessMap] = await Promise.all([
-            TextureLoaderCustom.load(basePath + 'alpha.jpg'),
-            TextureLoaderCustom.load(basePath + 'ambientOcclusion.jpg'),
-            TextureLoaderCustom.load(basePath + 'color.jpg'),
-            TextureLoaderCustom.load(basePath + 'height.jpg'),
-            TextureLoaderCustom.load(basePath + 'metalness.jpg'),
-            TextureLoaderCustom.load(basePath + 'normal.jpg'),
-            TextureLoaderCustom.load(basePath + 'roughness.jpg'),
-        ]);
+        try {
+            const [alphaMap, aoMap, map, bumpMap, normalMap, roughnessMap, metalnessMap] = await Promise.all([
+                TextureLoaderCustom.load(basePath + 'alpha.jpg'),
+                TextureLoaderCustom.load(basePath + 'ambientOcclusion.jpg'),
+                TextureLoaderCustom.load(basePath + 'color.jpg'),
+                TextureLoaderCustom.load(basePath + 'height.jpg'),
+                TextureLoaderCustom.load(basePath + 'metalness.jpg'),
+                TextureLoaderCustom.load(basePath + 'normal.jpg'),
+                TextureLoaderCustom.load(basePath + 'roughness.jpg'),
+            ]);
 
-        const material = new THREE.MeshStandardMaterial({
-            alphaMap,
-            aoMap,
-            map,
-            bumpMap,
-            normalMap,
-            roughnessMap,
-            metalnessMap,
-            transparent: true,
-        });
-        const geometry = new THREE.BoxGeometry(1,1,0)
-        const door = new THREE.Mesh(geometry, material);
+            const material = new THREE.MeshStandardMaterial({
+                alphaMap,
+                aoMap,
+                map,
+                bumpMap,
+                normalMap,
+                roughnessMap,
+                metalnessMap,
+                transparent: true,
+            });
+            const geometry = new THREE.PlaneGeometry(1,1)
+            const door = new THREE.Mesh(geometry, material);
 
-        door.position.set(0,-0.3, 1.01);
+            door.position.set(0,-0.3, 1.01);
 
-        this.add(door);
+            this.add(door);
+        } catch (err: any) {
+            console.error("Couldn\'t load door texture", err);
+        }
     }
 
     private async buildRoof(gui: boolean) {
@@ -116,7 +123,7 @@ export default class House extends THREE.Group implements Interactable{
         this.add(roof);
 
         if (gui) {
-            WorldManager.instance.gui.addColor(this.parameters, 'roofColor').onChange(() => {
+            WorldManager.gui.addColor(this.parameters, 'roofColor').onChange(() => {
                 material.color.set(this.parameters.roofColor);
             })
         }
@@ -126,29 +133,41 @@ export default class House extends THREE.Group implements Interactable{
         if (bird === RoofBird.NONE) return;
 
         const path = "/static/models/" + (bird === RoofBird.PARROT ? "Parrot.glb" : "Flamingo.glb");
-        const { gltf, anim } = await ModelLoaderCustom.load(path);
-        gltf.scene.scale.multiplyScalar(this.parameters.birdBaseScaleMultiplier);
-        gltf.scene.rotation.y = Math.PI / 2;
+        try {
+            const { gltf, anim } = await ModelLoaderCustom.load(path);
+            gltf.scene.scale.multiplyScalar(this.parameters.birdBaseScaleMultiplier);
+            gltf.scene.rotation.y = Math.PI / 2;
 
-        gltf.scene.position.set(0,2, 2);
+            gltf.scene.position.set(0,2, 2);
 
-        const flyingParrot = new THREE.Group();
-        flyingParrot.add(gltf.scene);
-        this.add(flyingParrot);
+            const flyingParrot = new THREE.Group();
+            flyingParrot.add(gltf.scene);
+            this.add(flyingParrot);
 
-        anim.clipAction(gltf.animations[0])?.play();
+            anim.clipAction(gltf.animations[0])?.play();
 
-        WorldManager.instance.addAnimationCallback((delta) => {
-            const currentYRotation = flyingParrot.rotation.y;
-            flyingParrot.rotation.y = (currentYRotation + delta * this.parameters.birdRotationSpeed) % (Math.PI * 2);
-        })
+            WorldManager.addAnimationCallback((delta) => {
+                const currentYRotation = flyingParrot.rotation.y;
+                flyingParrot.rotation.y = (currentYRotation + delta * this.parameters.birdRotationSpeed) % (Math.PI * 2);
+            })
 
-        if (gui) {
-            WorldManager.instance.gui.add(this.parameters, 'birdRotationSpeed', 0, 30, 1);
+            if (gui) {
+                WorldManager.gui.add(this.parameters, 'birdRotationSpeed', 0, 30, 1);
+            }
+        } catch (err: any) {
+            console.error(`Couldn't load ${bird}`, err);
         }
     }
 
     public interact() {
-        console.log(`This house belongs to ${this.owner}`);
+        console.log(`This is the house of ${this.owner}`);
     }
 }
+
+export const RoofBird = {
+    NONE: 'None',
+    PARROT: 'PARROT',
+    FLAMINGO: 'FLAMINGO',
+}
+
+export type RoofBird = (typeof RoofBird)[keyof typeof RoofBird];

@@ -9,7 +9,7 @@ export default class ModelLoaderCustom {
         return new Promise((resolve, reject) => {
             this.gltfLoader.loadAsync(path).then((gltf) => {
                 const anim = new THREE.AnimationMixer(gltf.scene);
-                WorldManager.instance.addAnimationCallback((delta) => {
+                WorldManager.addAnimationCallback((delta) => {
                     anim.update(delta);
                 });
 
@@ -17,6 +17,7 @@ export default class ModelLoaderCustom {
 
                 resolve({gltf, anim});
             }).catch((error) => {
+                console.error(`Error loading model ${path}`);
                 reject(error);
             });
         })

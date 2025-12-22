@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import WorldManager from "@/worldManager.ts";
-import Fox from "@/builders/fox.ts";
+import Fox, {AnimState} from "@/builders/fox.ts";
 import ThirdPersonCamera from "@/camera/thirdPersonCamera.ts";
 import Vector3 from "@/utils/Vector3.ts";
 
@@ -17,24 +17,26 @@ export default class Player extends THREE.Group {
         playerRotationSmoothing: 10
     }
 
-    public constructor() {
+    public constructor(gui = false) {
         super();
 
         this.model = new Fox(Vector3.Zero);
         this.add(this.model);
 
-        this.tpsCamera = new ThirdPersonCamera();
+        this.tpsCamera = new ThirdPersonCamera(gui);
         this.add(this.tpsCamera);
 
         window.addEventListener("keydown", this.onKeyDown);
         window.addEventListener("keyup", this.onKeyUp);
 
-        WorldManager.instance.scene.add(this);
-        WorldManager.instance.addAnimationCallback(this.movement);
+        WorldManager.addObjectToScene(this);
+        WorldManager.addAnimationCallback(this.movement);
 
-        WorldManager.instance.gui.add(this.parameters, 'walkingSpeed', 0, 30, 0.1);
-        WorldManager.instance.gui.add(this.parameters, 'runningSpeed', 0, 30, 0.1);
-        //WorldManager.instance.gui.add(this.parameters, 'playerRotationSmoothing', 0, 30, 0.1);
+        if (gui) {
+            WorldManager.gui.add(this.parameters, 'walkingSpeed', 0, 30, 0.1);
+            WorldManager.gui.add(this.parameters, 'runningSpeed', 0, 30, 0.1);
+            //WorldManager.gui.add(this.parameters, 'playerRotationSmoothing', 0, 30, 0.1);
+        }
     }
 
     private onKeyDown = (e: KeyboardEvent) => {
@@ -49,10 +51,10 @@ export default class Player extends THREE.Group {
         const oldDirLength = this.direction.length();
         this.direction.set(0, 0, 0);
 
-        if (this.keys["KeyW"]) this.direction.add(Vector3.Front);
-        if (this.keys["KeyS"]) this.direction.add(Vector3.Back);
-        if (this.keys["KeyA"]) this.direction.add(Vector3.Left);
-        if (this.keys["KeyD"]) this.direction.add(Vector3.Right);
+        if (this.keys["KeyW"] || this.keys["ArrowUp"]) this.direction.add(Vector3.Front);
+        if (this.keys["KeyS"] || this.keys["ArrowDown"]) this.direction.add(Vector3.Back);
+        if (this.keys["KeyA"] || this.keys["ArrowLeft"]) this.direction.add(Vector3.Left);
+        if (this.keys["KeyD"] || this.keys["ArrowRight"]) this.direction.add(Vector3.Right);
 
         if (this.direction.length() === 0 && oldDirLength === 0) return;
         if (this.direction.length() === 0) {
@@ -74,7 +76,7 @@ export default class Player extends THREE.Group {
 
         this.model.quaternion.slerp( targetQuat, 1 - Math.exp(-this.parameters.playerRotationSmoothing * delta));
 
-        if (sprinting) this.model.setAnimState("running");
-        else this.model.setAnimState("walking");
+        if (sprinting) this.model.setAnimState(AnimState.RUNNING);
+        else this.model.setAnimState(AnimState.WALKING);
     };
 }
