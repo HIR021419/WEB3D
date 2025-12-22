@@ -7,10 +7,13 @@ import Ground from "@/builders/ground.ts";
 import Vector3 from "@/utils/Vector3.ts";
 import Duck from "@/builders/duck.ts";
 import Streetlamp from "@/builders/streetlamp.ts";
+import DayNightCycle from "@/builders/dayNightCycle.ts";
 
+new DayNightCycle(Math.PI/4);
 new Player(true);
 
 new Ground();
+
 new House(new Vector3(8,0,-8), "yann.lemetayer", RoofBird.PARROT, true);
 new House(new Vector3(-8,0,-8), "ines.mathibas", RoofBird.NONE, false);
 new House(new Vector3(8,0,8), "alex.blanco", RoofBird.NONE, false, new Vector3(0,Math.PI,0));
@@ -21,9 +24,9 @@ new Duck(new Vector3(0,0,-60));
 new Duck(new Vector3(1,0,-60));
 
 new Streetlamp(new Vector3(-13,0,-4.8), 1, Vector3.Zero, true);
+new Streetlamp(new Vector3(13,0,4.8), 1, Vector3.Zero, true);
 new Streetlamp(new Vector3(-13,0,4.8), 1, Vector3.Zero, false);
 new Streetlamp(new Vector3(13,0,-4.8), 1, Vector3.Zero, false);
-new Streetlamp(new Vector3(13,0,4.8), 1, Vector3.Zero, false);
 new Streetlamp(new Vector3(-4.8,0,-13), 1, Vector3.Zero, false);
 new Streetlamp(new Vector3(4.8,0,-13), 1, Vector3.Zero, false);
 new Streetlamp(new Vector3(-4.8,0,13), 1, Vector3.Zero, false);

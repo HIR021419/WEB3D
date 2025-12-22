@@ -4,13 +4,13 @@ import {isInteractable} from "@/builders/interactable.ts";
 
 export default class WorldManager {
     private static readonly instance = new WorldManager();
-    private static _camera?: THREE.PerspectiveCamera;
-    // TODO make every object create his own folder
-    public static readonly gui = new GUI();
 
+    private static _camera?: THREE.PerspectiveCamera;
     private readonly _canvas: HTMLCanvasElement;
     private readonly scene: THREE.Scene;
     private readonly _renderer: THREE.WebGLRenderer;
+
+    public static readonly gui = new GUI();
 
     private readonly clock: THREE.Clock;
     private readonly animationsCallback: ((delta: number) => void)[];
@@ -29,10 +29,6 @@ export default class WorldManager {
         const width = window.innerWidth;
         const height = window.innerHeight;
         this._renderer.setSize(width, height, false);
-
-        // TODO replace by directional light
-        const light = new THREE.AmbientLight(0xffffff, 0.1);
-        this.scene.add(light);
 
         this._renderer.setAnimationLoop(this.animationLoop);
     }

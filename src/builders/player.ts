@@ -25,6 +25,7 @@ export default class Player extends THREE.Group {
         this.add(this.model);
 
         this.tpsCamera = new ThirdPersonCamera(gui);
+        this.tpsCamera.position.y += 0.5;
         this.add(this.tpsCamera);
 
         window.addEventListener("keydown", this.onKeyDown);
@@ -33,12 +34,16 @@ export default class Player extends THREE.Group {
         WorldManager.addObjectToScene(this);
         WorldManager.addAnimationCallback(this.movement);
 
-        if (gui) {
-            WorldManager.gui.add(this.parameters, 'walkingSpeed', 0, 30, 0.1);
-            WorldManager.gui.add(this.parameters, 'runningSpeed', 0, 30, 0.1);
-            //WorldManager.gui.add(this.parameters, 'playerRotationSmoothing', 0, 30, 0.1);
-            WorldManager.gui.add(this.parameters, 'logPosition');
-        }
+        if (gui) this.bindGUI();
+    }
+
+    private bindGUI() {
+        const className: string = Object.getPrototypeOf(this).constructor.name;
+        const f = WorldManager.gui.addFolder(className);
+        f.add(this.parameters, 'walkingSpeed', 0, 30, 0.1);
+        f.add(this.parameters, 'runningSpeed', 0, 30, 0.1);
+        //f.add(this.parameters, 'playerRotationSmoothing', 0, 30, 0.1);
+        f.add(this.parameters, 'logPosition');
     }
 
     private onKeyDown = (e: KeyboardEvent) => {

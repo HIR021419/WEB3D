@@ -36,7 +36,7 @@ export default class Ground extends THREE.Group{
         });
         const grassGeometry = new THREE.PlaneGeometry(1000, 1000);
         const grass = new THREE.Mesh(grassGeometry, grassMaterial);
-        grass.position.set(0,-0.2, 0);
+        grass.position.set(0,-0.1, 0);
         grass.rotation.x = -Math.PI / 2;
         return grass;
     }
@@ -47,7 +47,6 @@ export default class Ground extends THREE.Group{
         })
         const roadGeometry = new THREE.PlaneGeometry(this.parameters.roadWidth, this.parameters.roadHeight);
         const road = new THREE.Mesh(roadGeometry, roadMaterial);
-        road.position.set(0,-0.1, 0);
         road.rotation.x = -Math.PI / 2;
         return road;
     }
@@ -62,7 +61,7 @@ export default class Ground extends THREE.Group{
         const lake = new THREE.Mesh(lakeGeometry, lakeMaterial);
 
         lake.rotation.x = -Math.PI / 2;
-        lake.position.set(0,-0.1, -80);
+        lake.position.set(0,0, -80);
 
         return lake;
     }

@@ -4,6 +4,7 @@ import type {Interactable} from "@/builders/interactable.ts";
 import WorldManager from "@/worldManager.ts";
 import ModelLoaderCustom from "@/utils/modelLoaderCustom.ts";
 import Vector3 from "@/utils/Vector3.ts";
+import type GUI from "lil-gui";
 
 export class House extends THREE.Group implements Interactable{
     private readonly owner: string;
@@ -13,7 +14,8 @@ export class House extends THREE.Group implements Interactable{
         birdBaseScaleMultiplier: 0.01,
         roofColor: 0xc04657,
         wallsColor: 0xffffff,
-    }
+    };
+    private readonly gui?: GUI;
 
     public constructor(
         position: Vector3,
@@ -26,10 +28,19 @@ export class House extends THREE.Group implements Interactable{
         super();
         this.owner = owner;
 
-        void this.buildWalls(gui);
+        if (gui) {
+            const className: string = Object.getPrototypeOf(this).constructor.name;
+            this.gui = WorldManager.gui.addFolder(className);
+            // TODO add offset to all elements instead of moving group to scale cleaner
+            this.gui.add(this.parameters, 'houseBaseScaleMultiplier').onChange(() => {
+                this.scale.setScalar(this.parameters.houseBaseScaleMultiplier);
+            });
+        }
+
+        void this.buildWalls();
         void this.buildDoor();
-        void this.buildRoof(gui);
-        void this.addBird(bird, gui);
+        void this.buildRoof();
+        void this.addBird(bird);
 
         // add y offset to simplify placement on ground
         this.position.copy(position.addScaledVector(Vector3.Up, 2));
@@ -37,16 +48,9 @@ export class House extends THREE.Group implements Interactable{
         if (rotation) this.rotation.setFromVector3(rotation);
 
         WorldManager.addObjectToScene(this);
-
-        if (gui) {
-            // TODO add offset to all elements instead of moving group to scale cleaner
-            WorldManager.gui.add(this.parameters, 'houseBaseScaleMultiplier').onChange(() => {
-                this.scale.setScalar(this.parameters.houseBaseScaleMultiplier);
-            });
-        }
     }
 
-    private async buildWalls(gui: boolean) {
+    private async buildWalls() {
         const basePath = "/static/textures/house/";
         try {
             const [ aoMap, map, normalMap, roughnessMap,] = await Promise.all([
@@ -67,8 +71,8 @@ export class House extends THREE.Group implements Interactable{
 
             this.add(new THREE.Mesh(geometry, material));
 
-            if (gui) {
-                WorldManager.gui.addColor(this.parameters, 'wallsColor').onChange(() => {
+            if (this.gui) {
+                this.gui.addColor(this.parameters, 'wallsColor').onChange(() => {
                     material.color.set(this.parameters.wallsColor);
                 })
             }
@@ -111,7 +115,7 @@ export class House extends THREE.Group implements Interactable{
         }
     }
 
-    private async buildRoof(gui: boolean) {
+    private async buildRoof() {
         const material = new THREE.MeshToonMaterial({
             color: this.parameters.roofColor,
         });
@@ -122,14 +126,14 @@ export class House extends THREE.Group implements Interactable{
 
         this.add(roof);
 
-        if (gui) {
-            WorldManager.gui.addColor(this.parameters, 'roofColor').onChange(() => {
+        if (this.gui) {
+            this.gui.addColor(this.parameters, 'roofColor').onChange(() => {
                 material.color.set(this.parameters.roofColor);
             })
         }
     }
 
-    private async addBird(bird: RoofBird, gui: boolean) {
+    private async addBird(bird: RoofBird) {
         if (bird === RoofBird.NONE) return;
 
         const path = "/static/models/" + (bird === RoofBird.PARROT ? "Parrot.glb" : "Flamingo.glb");
@@ -151,8 +155,8 @@ export class House extends THREE.Group implements Interactable{
                 flyingParrot.rotation.y = (currentYRotation + delta * this.parameters.birdRotationSpeed) % (Math.PI * 2);
             })
 
-            if (gui) {
-                WorldManager.gui.add(this.parameters, 'birdRotationSpeed', 0, 30, 1);
+            if (this.gui) {
+                this.gui.add(this.parameters, 'birdRotationSpeed', 0, 30, 1);
             }
         } catch (err: any) {
             console.error(`Couldn't load ${bird}`, err);

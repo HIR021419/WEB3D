@@ -12,7 +12,7 @@ export default class ThirdPersonCamera extends THREE.Group {
         cameraSensitivity: 0.008,
         cameraSmoothing: 14,
         cameraMinPitch: -1.0, // prevent seeing upside down
-        cameraMaxPitch: -0.1, // prevent going through ground
+        cameraMaxPitch: 0, // prevent going through ground
     }
 
     private _yaw = 0;
@@ -27,7 +27,7 @@ export default class ThirdPersonCamera extends THREE.Group {
         const width = window.innerWidth;
         const height = window.innerHeight;
 
-        this.camera = new THREE.PerspectiveCamera(100, width / height, 0.01, 1000);
+        this.camera = new THREE.PerspectiveCamera(100, width / height, 0.01, 10000);
         this.add(this.yawPivot);
         this.yawPivot.add(this.pitchPivot);
 
@@ -39,13 +39,17 @@ export default class ThirdPersonCamera extends THREE.Group {
         WorldManager.addAnimationCallback(this.update);
         WorldManager.setCamera(this.camera);
 
-        if (gui) {
-            WorldManager.gui.add(this.parameters, 'cameraSensitivity', 0, 0.05, 0.001);
-            //WorldManager.gui.add(this.parameters, 'cameraSmoothing', 0, 30, 0.1);
-            WorldManager.gui.add(this.parameters, 'cameraRadius').onChange(() => {
-                this.camera.position.z = Math.abs(this.parameters.cameraRadius);
-            });
-        }
+        if (gui) this.bindGUI();
+    }
+
+    private bindGUI() {
+        const className: string = Object.getPrototypeOf(this).constructor.name;
+        const f = WorldManager.gui.addFolder(className);
+        f.add(this.parameters, 'cameraSensitivity', 0, 0.05, 0.001);
+        //f.add(this.parameters, 'cameraSmoothing', 0, 30, 0.1);
+        f.add(this.parameters, 'cameraRadius').onChange(() => {
+            this.camera.position.z = Math.abs(this.parameters.cameraRadius);
+        });
     }
 
     private onMouseMove = (e: MouseEvent) => {
@@ -81,10 +85,10 @@ export default class ThirdPersonCamera extends THREE.Group {
     };
 
     public get yaw() {
-        return this._yaw;
+        return this.targetYaw;
     }
 
     public get pitch() {
-        return this._pitch;
+        return this.targetPitch;
     }
 }
