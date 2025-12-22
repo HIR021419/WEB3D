@@ -8,9 +8,11 @@ import Vector3 from "@/utils/Vector3.ts";
 import Duck from "@/builders/duck.ts";
 import Streetlamp from "@/builders/streetlamp.ts";
 import DayNightCycle from "@/builders/dayNightCycle.ts";
+import OrbitalCamera from "@/camera/orbitalCamera.ts";
 
-new DayNightCycle(Math.PI/4);
+new DayNightCycle(Math.PI/4, true);
 new Player(true);
+//new OrbitalCamera();
 
 new Ground();
 

@@ -25,7 +25,7 @@ export default class DayNightCycle extends THREE.Group {
 
     public constructor(
         rotation?: number,
-        gui = true
+        gui = false
     ) {
         super();
 
