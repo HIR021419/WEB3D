@@ -9,6 +9,7 @@ import Duck from "@/builders/duck.ts";
 import Streetlamp from "@/builders/streetlamp.ts";
 import DayNightCycle from "@/builders/dayNightCycle.ts";
 import OrbitalCamera from "@/camera/orbitalCamera.ts";
+import {Gun} from "@/builders/gun.ts";
 
 new DayNightCycle(Math.PI/4, true);
 new Player(true);
@@ -33,3 +34,5 @@ new Streetlamp(new Vector3(-4.8,0,-13), 1, Vector3.Zero, false);
 new Streetlamp(new Vector3(4.8,0,-13), 1, Vector3.Zero, false);
 new Streetlamp(new Vector3(-4.8,0,13), 1, Vector3.Zero, false);
 new Streetlamp(new Vector3(4.8,0,13), 1, Vector3.Zero, false);
+
+new Gun(Vector3.Zero);
